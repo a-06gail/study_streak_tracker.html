@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>Study Streak</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--card:#151d31;--muted:#9aa7bd;--text:#f7f8fc;--green:#73e0a1;--line:#29344c;--orange:#ffbd69}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1b2945 0,#0b1020 55%);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+main{max-width:520px;margin:0 auto;padding:24px 0 36px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}.eyebrow{color:var(--muted);font-size:12px;letter-spacing:1.5px;text-transform:uppercase}.date{color:var(--muted);font-size:13px}.card{background:rgba(21,29,49,.94);border:1px solid var(--line);border-radius:22px;padding:20px;margin:14px 0;box-shadow:0 12px 35px #0002}.hero{text-align:center;padding:25px 20px}.hero h1{font-size:23px;margin:4px 0 22px}.big{font-size:54px;font-weight:750;letter-spacing:-2px;font-variant-numeric:tabular-nums}.sub{color:var(--muted);margin-top:3px}.track{height:12px;background:#29344c;border-radius:20px;overflow:hidden;margin:22px 0 10px}.fill{height:100%;width:0;background:linear-gradient(90deg,#48c985,#9af0b7);border-radius:20px;transition:width .25s}.progressline{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}.timer{font-size:38px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;margin:10px 0 16px}.actions{display:flex;gap:10px}.btn{border:0;border-radius:14px;padding:14px 16px;font-size:15px;font-weight:700;cursor:pointer;flex:1;background:var(--green);color:#102018}.btn.secondary{background:#29344c;color:var(--text)}.btn:active{transform:scale(.98)}.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stat{background:#10182a;border-radius:16px;padding:15px}.stat .value{font-size:28px;font-weight:750;margin-top:7px}.stat .label{font-size:12px;color:var(--muted)}h2{font-size:17px;margin:0 0 16px}.week{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}.day{text-align:center;color:var(--muted);font-size:11px}.dot{width:34px;height:34px;border-radius:12px;background:#29344c;margin:7px auto 0;display:grid;place-items:center;color:#71809a;font-size:13px}.dot.done{background:#245d42;color:#c6ffda}.dot.today{outline:2px solid var(--green);outline-offset:2px}.hint{font-size:12px;color:var(--muted);line-height:1.5;margin:13px 2px 0}.reset{display:block;margin:18px auto 0;background:none;border:0;color:#9aa7bd;text-decoration:underline;font-size:12px;padding:8px}.toast{min-height:18px;text-align:center;color:var(--green);font-size:13px;margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div><div class="eyebrow">Your daily practice</div><div style="font-size:21px;font-weight:750;margin-top:4px">Study Streak 🔥</div></div><div class="date" id="todayLabel"></div></div>
+  <section class="card hero">
+    <div class="eyebrow">Today's study time</div>
+    <div class="big" id="total">0h 00m</div>
+    <div class="sub">Your goal: 3 hours</div>
+    <div class="track"><div class="fill" id="bar"></div></div>
+    <div class="progressline"><span id="percent">0% complete</span><span id="remaining">3h 00m to go</span></div>
+  </section>
+  <section class="card">
+    <h2>Study timer</h2>
+    <div class="timer" id="timer">00:00:00</div>
+    <div class="actions">
+      <button class="btn" id="start">Start studying</button>
+      <button class="btn secondary" id="finish" disabled>Finish session</button>
+    </div>
+    <div class="toast" id="message" aria-live="polite"></div>
+    <p class="hint">Start the timer when you begin. Finish the session when you take a proper break. Your time is saved on this device.</p>
+  </section>
+  <section class="card">
+    <div class="stats">
+      <div class="stat"><div class="label">CURRENT STREAK 🔥</div><div class="value" id="streak">0 days</div></div>
+      <div class="stat"><div class="label">BEST STREAK 🏆</div><div class="value" id="best">0 days</div></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>This week</h2>
+    <div class="week" id="week"></div>
+    <p class="hint">A day counts toward your streak once you reach 180 minutes. Your streak updates using your iPhone's local date.</p>
+  </section>
+  <button class="reset" id="reset">Reset all study data</button>
+</main>
+<script>
+const KEY='study-streak-v1', GOAL=180;
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const blank=()=>({days:{},running:false,startedAt:null,elapsed:0});
+let data;
+try{data=JSON.parse(localStorage.getItem(KEY))||blank()}catch{data=blank()}
+function save(){localStorage.setItem(KEY,JSON.stringify(data))}
+function minsFor(day){return Number(data.days[day]||0)}
+function liveSeconds(){return data.elapsed+(data.running&&data.startedAt?Math.max(0,Math.floor((Date.now()-data.startedAt)/1000)):0)}
+function todaySeconds(){return minsFor(today())*60+liveSeconds()}
+function fmtMinutes(m){const h=Math.floor(m/60),r=m%60;return `${h}h ${String(r).padStart(2,'0')}m`}
+function fmtClock(s){return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')}
+function completedDates(){return Object.keys(data.days).filter(k=>minsFor(k)>=GOAL).sort()}
+function streakInfo(){
+ const done=new Set(completedDates()), t=today(); let cursor=new Date(t+'T12:00:00');
+ if(!done.has(t)) cursor.setDate(cursor.getDate()-1);
+ let count=0; while(done.has(dateKey(cursor))){count++;cursor.setDate(cursor.getDate()-1)}
+ let best=0,run=0,prev=null;
+ for(const k of [...done].sort()){const d=new Date(k+'T12:00:00');if(prev){const diff=(d-prev)/86400000;run=diff===1?run+1:1}else run=1;best=Math.max(best,run);prev=d}
+ return {current:count,best};
+}
+function dateKey(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function render(){
+ const sec=todaySeconds(),m=Math.floor(sec/60),pct=Math.min(100,m/GOAL*100),left=Math.max(0,GOAL*60-sec);
+ document.getElementById('todayLabel').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+ document.getElementById('total').textContent=fmtMinutes(m);
+ document.getElementById('bar').style.width=pct+'%';
+ document.getElementById('percent').textContent=Math.floor(pct)+'% complete';
+ document.getElementById('remaining').textContent=left?fmtClock(left)+' to go':'Goal reached! 🎉';
+ document.getElementById('timer').textContent=fmtClock(liveSeconds());
+ document.getElementById('start').textContent=data.running?'Pause timer':'Start studying';
+ document.getElementById('finish').disabled=liveSeconds()===0;
+ const s=streakInfo();document.getElementById('streak').textContent=s.current+' days';document.getElementById('best').textContent=s.best+' days';
+ const names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],now=new Date(),day=now.getDay();
+ const mondayOffset=(day+6)%7; const monday=new Date(now);monday.setDate(now.getDate()-mondayOffset);
+ const week=document.getElementById('week');week.innerHTML='';
+ for(let i=0;i<7;i++){const d=new Date(monday);d.setDate(monday.getDate()+i);const k=dateKey(d),done=minsFor(k)>=GOAL,el=document.createElement('div');el.className='day';el.innerHTML=`${d.toLocaleDateString(undefined,{weekday:'short'})}<div class="dot ${done?'done':''} ${k===today()?'today':''}">${done?'✓':d.getDate()}</div>`;week.appendChild(el)}
+ save();
+}
+document.getElementById('start').addEventListener('click',()=>{
+ if(data.running){data.elapsed=liveSeconds();data.running=false;data.startedAt=null;document.getElementById('message').textContent='Timer paused.'}
+ else{data.running=true;data.startedAt=Date.now();document.getElementById('message').textContent='You’ve got this. One focused session at a time.'}
+ save();render();
+});
+document.getElementById('finish').addEventListener('click',()=>{
+ const seconds=liveSeconds();if(!seconds)return;
+ const key=today();data.days[key]=minsFor(key)+seconds/60;data.elapsed=0;data.running=false;data.startedAt=null;
+ document.getElementById('message').textContent='Session saved. Nice work!';save();render();
+});
+document.getElementById('reset').addEventListener('click',()=>{
+ if(confirm('Delete all saved study time and streak data?')){data=blank();save();document.getElementById('message').textContent='Your tracker is reset.';render()}
+});
+if(data.running&&!data.startedAt){data.running=false;data.elapsed=0}
+render();setInterval(render,1000);
+</script>
+</body>
+</html>
